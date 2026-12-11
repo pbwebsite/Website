@@ -334,10 +334,15 @@ footer a{color:inherit;text-decoration:none;opacity:.7}
 .faq-photo{width:100%;height:auto;aspect-ratio:1;object-fit:cover;object-position:60% 30%;border-radius:12px;border:1px solid var(--border);position:sticky;top:96px}
 @media(max-width:680px){
   .bgph::before,.bgph--full::before{left:0;right:0;width:auto;bottom:auto;height:340px}
-  .bgph::after,.bgph--full::after,.bgph--centre::after{background:linear-gradient(to bottom,rgba(8,14,18,.35) 0,rgba(8,14,18,.72) 210px,#080e12 340px)}
+  .bgph::before,.bgph--full::before{height:300px}
+  .bgph::after,.bgph--full::after,.bgph--centre::after{background:linear-gradient(to bottom,rgba(8,14,18,.1) 0,rgba(8,14,18,.15) 150px,rgba(8,14,18,.85) 255px,#080e12 300px)}
+  .bgph>.w{padding-top:250px}
+  .nav__cta{min-height:44px;display:inline-flex;align-items:center}
+  .hero__h{font-size:clamp(1.7rem,7.4vw,2.4rem)}
   .faq-wrap{grid-template-columns:1fr;gap:1.2rem}
   .faq-photo{order:-1;aspect-ratio:4/3;position:static}
 }
+.results-grid img,.how-photos img,.about-photo,.action-photo img,.faq-photo,.proof-photo{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none;pointer-events:none}
 </style>
 </head>
 <body>
@@ -827,8 +832,10 @@ document.querySelectorAll('.results-grid').forEach(track => {
   track.addEventListener('touchmove', e => {
     const t = e.touches[0]; const dx = t.clientX - sx, dy = t.clientY - sy;
     if (!axis) {
-      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
-      axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      const ax = Math.abs(dx), ay = Math.abs(dy);
+      if (ay > 6 && ay >= ax * 0.6) { axis = 'y'; }
+      else if (ax > 12 && ax > ay * 1.8) { axis = 'x'; }
+      else return;
       if (axis === 'x') track.style.scrollSnapType = 'none';
     }
     if (axis === 'x') { if (e.cancelable) e.preventDefault(); track.scrollLeft = sl - dx; }
@@ -841,6 +848,11 @@ document.querySelectorAll('.results-grid').forEach(track => {
     }
     axis = null;
   };
+  let settle;
+  track.addEventListener('scroll', () => {
+    clearTimeout(settle);
+    settle = setTimeout(() => { if (axis !== 'x') { const i = current(); if (Math.abs(posOf(i) - track.scrollLeft) > 2) go(i); } }, 140);
+  }, { passive: true });
   track.addEventListener('touchend', end);
   track.addEventListener('touchcancel', end);
 });
