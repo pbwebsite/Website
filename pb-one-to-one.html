@@ -322,6 +322,22 @@ footer a{color:inherit;text-decoration:none;opacity:.7}
 @media(max-width:680px){.about-inner{grid-template-columns:1fr;grid-template-areas:"photo" "text" "action";grid-template-rows:auto}}
 .action-photo img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;object-position:45% 30%;border-radius:12px;border:1px solid var(--border)}
 .action-photo figcaption{font-size:.8rem;color:var(--muted);margin-top:.55rem}
+
+/* photo backgrounds */
+.bgph{position:relative;isolation:isolate;overflow:hidden}
+.bgph::before{content:'';position:absolute;top:0;bottom:0;right:0;width:50%;background:var(--img) var(--pos,center)/cover no-repeat;z-index:-2}
+.bgph::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#080e12 48%,rgba(8,14,18,.6) 66%,rgba(8,14,18,.25) 100%)}
+.bgph--full::before{width:100%}
+.bgph--full::after{background:linear-gradient(90deg,rgba(8,14,18,.86) 0%,rgba(8,14,18,.58) 55%,rgba(8,14,18,.4) 100%)}
+.bgph--centre::after{background:radial-gradient(ellipse 60% 70% at 50% 50%,rgba(8,14,18,.78),rgba(8,14,18,.45) 100%)}
+.faq-wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:2.4rem;align-items:start}
+.faq-photo{width:100%;height:auto;aspect-ratio:1;object-fit:cover;object-position:60% 30%;border-radius:12px;border:1px solid var(--border);position:sticky;top:96px}
+@media(max-width:680px){
+  .bgph::before,.bgph--full::before{left:0;right:0;width:auto;bottom:auto;height:340px}
+  .bgph::after,.bgph--full::after,.bgph--centre::after{background:linear-gradient(to bottom,rgba(8,14,18,.35) 0,rgba(8,14,18,.72) 210px,#080e12 340px)}
+  .faq-wrap{grid-template-columns:1fr;gap:1.2rem}
+  .faq-photo{order:-1;aspect-ratio:4/3;position:static}
+}
 </style>
 </head>
 <body>
@@ -423,7 +439,7 @@ footer a{color:inherit;text-decoration:none;opacity:.7}
 </section>
 
 <!-- DOES THIS SOUND FAMILIAR? -->
-<section class="sec">
+<section class="sec bgph" style="--img:url('images/bg-players.jpg');--pos:50% 30%">
   <div class="w rv">
     <p class="s-eyebrow">Does This Sound Familiar?</p>
     <h2 class="s-h">You're willing to work. You just want to know the work is moving you forward.</h2>
@@ -587,7 +603,7 @@ footer a{color:inherit;text-decoration:none;opacity:.7}
 </section>
 
 <!-- WHO IT'S FOR -->
-<section class="sec">
+<section class="sec bgph bgph--full" style="--img:url('images/bg-paddy-cue.jpg');--pos:40% 30%">
   <div class="w rv">
     <p class="s-eyebrow">Who the Coaching Is For</p>
     <h2 class="s-h" style="margin-bottom:1.8rem">Be honest with yourself.</h2>
@@ -670,6 +686,7 @@ footer a{color:inherit;text-decoration:none;opacity:.7}
   <div class="w rv">
     <p class="s-eyebrow">Common Questions</p>
     <h2 class="s-h" style="margin-bottom:1.8rem">FAQs</h2>
+    <div class="faq-wrap">
     <div class="faq-list">
       <details class="faq">
         <summary>How does online coaching work?</summary>
@@ -696,11 +713,13 @@ footer a{color:inherit;text-decoration:none;opacity:.7}
         <div class="faq-body">Paddy will review your application personally and contact you to arrange a conversation. You'll discuss where you are now, what you want to improve and whether the coaching is the right fit for you.</div>
       </details>
     </div>
+      <img class="faq-photo" width="900" height="900" src="images/paddy-smiling.jpg" alt="Paddy Burke smiling during a coaching session" loading="lazy" decoding="async">
+    </div>
   </div>
 </section>
 
 <!-- FINAL CTA -->
-<section class="sec" style="text-align:center">
+<section class="sec bgph bgph--full bgph--centre" style="text-align:center;--img:url('images/bg-paddy-jersey.jpg');--pos:45% 40%">
   <div class="w rv">
     <p class="s-eyebrow" style="display:block">Your Next Move</p>
     <h2 class="s-h" style="max-width:26ch;margin:0 auto 1.2rem">Your work ethic has got you this far. Now give it the right direction.</h2>
