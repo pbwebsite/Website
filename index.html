@@ -31,7 +31,7 @@
 <link rel="preload" as="image" href="images/hurling-portrait.jpg" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 
 <script type="application/ld+json">
 {
@@ -152,7 +152,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:cen
 .hero__g{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,14,18,.25) 0%,rgba(8,14,18,.15) 30%,rgba(8,14,18,.65) 68%,#080e12 100%)}
 .hero__c{position:relative;z-index:2;max-width:700px;padding:7rem 2rem 5rem;width:100%;text-align:center}
 .hero__tag{display:inline-block;font-size:.75rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);margin-bottom:1.4rem}
-.hero__h{font-size:clamp(2rem,4.2vw,3rem);font-weight:800;letter-spacing:-.025em;line-height:1.1;margin-bottom:1.2rem;text-wrap:balance;color:var(--white)}
+.hero__h{font-family:'Bebas Neue','Arial Narrow',Impact,sans-serif;font-size:clamp(2.9rem,6vw,4.6rem);font-weight:400;letter-spacing:.01em;line-height:.95;margin-bottom:1.2rem;text-wrap:balance;color:var(--white)}
 .hero__s{font-size:clamp(.95rem,1.4vw,1.05rem);color:rgba(230,242,246,.75);line-height:1.72;margin:0 auto 2.2rem;max-width:46ch}
 
 /* BUTTONS */
@@ -188,7 +188,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:cen
 .sec--alt{background:var(--surface)}
 .w{max-width:1040px;margin:0 auto;padding:6rem 2rem}
 .s-eyebrow{font-size:.75rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);margin-bottom:.8rem;display:block}
-.s-h{font-size:clamp(1.6rem,3vw,2.3rem);font-weight:800;letter-spacing:-.025em;line-height:1.1;margin-bottom:1.2rem;text-wrap:balance}
+.s-h{font-family:'Bebas Neue','Arial Narrow',Impact,sans-serif;font-size:clamp(2.2rem,4.2vw,3.3rem);font-weight:400;letter-spacing:.01em;line-height:1;margin-bottom:1.2rem;text-wrap:balance}
 .s-body{font-size:.95rem;color:var(--muted);line-height:1.85;margin-bottom:1.3rem;max-width:58ch}
 .s-strong{font-size:clamp(1.25rem,2.6vw,1.6rem);color:var(--text);font-weight:800;letter-spacing:-.015em;line-height:1.3;border-left:3px solid var(--accent);padding-left:1.2rem;margin:.6rem 0 1.8rem;max-width:30ch}
 
@@ -339,11 +339,27 @@ footer a{color:inherit;text-decoration:none;opacity:.7}
   .bgph::after,.bgph--full::after,.bgph--centre::after{background:linear-gradient(to bottom,rgba(8,14,18,.1) 0,rgba(8,14,18,.15) 150px,rgba(8,14,18,.85) 255px,#080e12 300px)}
   .bgph>.w{padding-top:250px}
   .nav__cta{min-height:44px;display:inline-flex;align-items:center}
-  .hero__h{font-size:clamp(1.7rem,7.4vw,2.4rem)}
+  .hero__h{font-size:clamp(2.5rem,11vw,3.3rem)}
   .faq-wrap{grid-template-columns:1fr;gap:1.2rem}
   .faq-photo{order:-1;aspect-ratio:4/3;position:static}
 }
 .results-grid img,.how-photos img,.about-photo,.action-photo img,.faq-photo,.proof-photo{-webkit-user-drag:none;user-select:none;-webkit-touch-callout:none;pointer-events:none}
+
+/* Instagram-style quote band */
+.quote-band{position:relative;isolation:isolate;overflow:hidden;min-height:min(78vh,640px);display:flex;align-items:center;justify-content:center;text-align:center;padding:5rem max(5vw,1.5rem)}
+.quote-band::before{content:'';position:absolute;inset:0;z-index:-2;background:url('images/quote-paddy.jpg') 42% 30%/cover no-repeat}
+.quote-band::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(to bottom,#080e12 0%,rgba(8,14,18,.5) 18%,rgba(8,14,18,.5) 82%,#080e12 100%)}
+.quote-band__in{max-width:900px}
+.quote-band__q{font-family:'Bebas Neue','Arial Narrow',Impact,sans-serif;font-size:clamp(2rem,4.4vw,3.4rem);line-height:1.06;letter-spacing:.01em;text-transform:uppercase;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.55),0 1px 2px rgba(0,0,0,.6);text-wrap:balance}
+.quote-band__a{margin-top:1.2rem;font-size:.8rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--accent-b);text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.nav__logo img{border-radius:0;object-fit:contain}
+@media(max-width:680px){.quote-band{min-height:0;padding:6rem 1.5rem}.quote-band__q{font-size:clamp(1.7rem,7.6vw,2.4rem)}.quote-band::before{background-position:40% 25%}}
+.step__num,.stat__v{font-family:'Bebas Neue','Arial Narrow',Impact,sans-serif;font-weight:400;letter-spacing:.02em}
+.step__num{font-size:2.6rem}
+.stat__v{font-size:2.3rem;line-height:1}
+.stat__v s{font-size:1.4rem}
+.stat__v u{font-family:'Manrope',sans-serif;font-size:.8rem}
+@media(max-width:680px){.stat__v{font-size:2rem}.step__num{font-size:2.2rem}}
 </style>
 </head>
 <body>
@@ -373,7 +389,7 @@ footer a{color:inherit;text-decoration:none;opacity:.7}
 
 <nav>
   <a class="nav__logo" href="index.html">
-    <img src="images/logo.jpg" width="40" height="40" alt="PB Performance Coaching">
+    <img src="images/logo-mark-160.png" width="40" height="40" alt="PB Performance Coaching">
     <div>
       <span class="logo-name">PB Performance</span>
       <span class="logo-sub">Coaching</span>
@@ -660,6 +676,14 @@ footer a{color:inherit;text-decoration:none;opacity:.7}
         </div>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- QUOTE BAND (Instagram style) -->
+<section class="quote-band" aria-label="Paddy's approach">
+  <div class="quote-band__in rv">
+    <p class="quote-band__q">I've always been borderline obsessed with improving performance. Physical, mental, technical, tactical &ndash; anything that could make me a better player, I was all over it.</p>
+    <p class="quote-band__a">Paddy Burke</p>
   </div>
 </section>
 
