@@ -28,7 +28,7 @@
 <link rel="icon" type="image/svg+xml" href="images/logo.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
-<link rel="preload" as="image" href="images/hero-paddy.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="images/hero-hurling.jpg" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -147,7 +147,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:cen
 /* HERO */
 .hero{min-height:100vh;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .hero__bg{position:absolute;inset:0;background:#080e12}
-.hero__img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:42% 32%;filter:brightness(.5) saturate(.85)}
+.hero__img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 28%;filter:brightness(.5) saturate(.85)}
 .hero__g{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,14,18,.25) 0%,rgba(8,14,18,.15) 30%,rgba(8,14,18,.65) 68%,#080e12 100%)}
 .hero__c{position:relative;z-index:2;max-width:700px;padding:7rem 2rem 5rem;width:100%;text-align:center}
 .hero__tag{display:inline-block;font-size:.75rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);margin-bottom:1.4rem}
@@ -164,7 +164,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:cen
 .cta-center{text-align:center}
 
 /* VSL */
-.s-vsl{padding:5.5rem 2rem;text-align:center}
+.s-vsl{padding:5.5rem 2rem;text-align:center;background:linear-gradient(to bottom,#080e12 0%,rgba(8,14,18,.8) 22%,rgba(8,14,18,.8) 78%,#080e12 100%),url('images/hero-paddy.jpg') 42% 30%/cover no-repeat}
 .vsl-wrap{max-width:860px;margin:0 auto;border-radius:12px;overflow:hidden;border:1px solid var(--border)}
 .vsl-aspect{position:relative;padding-top:56.25%}
 .vsl-aspect iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -323,6 +323,7 @@ footer a{color:inherit;text-decoration:none;opacity:.7}
 @media(max-width:680px){.about-inner{grid-template-columns:1fr;grid-template-areas:"photo" "text" "action";grid-template-rows:auto}}
 .action-photo img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;object-position:45% 30%;border-radius:12px;border:1px solid var(--border)}
 .action-photo figcaption{font-size:.8rem;color:var(--muted);margin-top:.55rem}
+@media(max-width:680px){.hero__img{object-position:33% 20%}}
 </style>
 </head>
 <body>
@@ -365,7 +366,7 @@ footer a{color:inherit;text-decoration:none;opacity:.7}
 <!-- HERO -->
 <section class="hero">
   <div class="hero__bg"></div>
-  <img width="1800" height="1800" class="hero__img" src="images/hero-paddy.jpg" alt="" aria-hidden="true" fetchpriority="high" decoding="async">
+  <img width="1440" height="810" class="hero__img" src="images/hero-hurling.jpg" alt="" aria-hidden="true" fetchpriority="high" decoding="async">
   <div class="hero__g"></div>
   <div class="hero__c">
     <span class="hero__tag">Individual 1:1 Online Coaching</span>
@@ -661,7 +662,7 @@ footer a{color:inherit;text-decoration:none;opacity:.7}
         <p class="s-body" style="margin-bottom:1.8rem">I believe every player must take responsibility for their own level of preparation. My role is to give you the plan, feedback and support to do that properly.</p>
         <a href="https://forms.gle/UAM8brKXhkteKVnW6" target="_blank" rel="noopener" class="btn-fill">Apply for 1:1 Coaching <svg class="arr" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
       </div>
-      <figure class="action-photo"><img width="1200" height="675" src="images/paddy-antrim.jpg" alt="Paddy Burke on the ball in an Antrim senior hurling match" loading="lazy" decoding="async"><figcaption>Paddy in action for Antrim</figcaption></figure>
+      <figure class="action-photo"><img width="1280" height="720" src="images/hurling-action.jpg" alt="Paddy Burke running with the ball in an Antrim senior hurling match" loading="lazy" decoding="async"><figcaption>Paddy in action for Antrim</figcaption></figure>
     </div>
   </div>
 </section>
