@@ -260,9 +260,6 @@ details.faq .faq-body{padding:.1rem 1.5rem 1.3rem;font-size:.86rem;color:var(--m
 
 footer{padding:2rem;text-align:center;font-size:.72rem;color:var(--muted);border-top:1px solid var(--border)}
 footer a{color:inherit;text-decoration:none;opacity:.7}
-footer .built{display:block;margin-top:.7rem;font-size:.68rem;opacity:.55}
-footer .built a{opacity:1;text-decoration:underline;text-underline-offset:2px}
-footer .built a:hover{color:var(--accent-b)}
 
 @media(max-width:899px){
   .results-grid{grid-template-columns:repeat(2,1fr)}
@@ -675,7 +672,7 @@ footer .built a:hover{color:var(--accent-b)}
   </div>
 </section>
 
-<footer>© 2026 PB Performance Coaching &nbsp;·&nbsp; Paddy Burke &nbsp;·&nbsp; <a href="mailto:paddy@pbperformancecoaching.com">paddy@pbperformancecoaching.com</a> &nbsp;·&nbsp; <a href="https://www.instagram.com/pbperformancecoaching/" target="_blank" rel="noopener">Instagram</a> &nbsp;·&nbsp; <a href="legal.html">Privacy &amp; Terms</a><span class="built">Built by <a href="https://mclaughlindigital.co.uk" target="_blank" rel="noopener">MCL Digital</a></span></footer>
+<footer>© 2026 PB Performance Coaching &nbsp;·&nbsp; Paddy Burke &nbsp;·&nbsp; <a href="mailto:paddy@pbperformancecoaching.com">paddy@pbperformancecoaching.com</a> &nbsp;·&nbsp; <a href="https://www.instagram.com/pbperformancecoaching/" target="_blank" rel="noopener">Instagram</a> &nbsp;·&nbsp; <a href="legal.html">Privacy &amp; Terms</a><div style="margin-top:.7rem"><mcl-badge><a href="https://mclaughlindigital.co.uk">Built by MCL Digital</a></mcl-badge></div></footer>
 
 <script>
 /* ── Video sound: browsers only allow silent autoplay, so this single tap
@@ -793,5 +790,6 @@ const obs = new IntersectionObserver(entries => {
 }, { threshold: 0.07 });
 document.querySelectorAll('.rv').forEach(el => obs.observe(el));
 </script>
+<script src="https://mclaughlindigital.co.uk/badge.js" defer></script>
 </body>
 </html>

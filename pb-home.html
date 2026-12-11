@@ -618,7 +618,7 @@ footer{padding:1.6rem 1.5rem;text-align:center;font-size:.7rem;color:var(--dim);
   </a>
 </div>
 
-<footer>© 2026 PB Performance Coaching</footer>
+<footer>© 2026 PB Performance Coaching<div style="margin-top:.7rem"><mcl-badge><a href="https://mclaughlindigital.co.uk">Built by MCL Digital</a></mcl-badge></div></footer>
 
 <script>
 if (!sessionStorage.getItem('pbDismissed')) {
@@ -651,5 +651,6 @@ const obs = new IntersectionObserver(entries => {
 }, {threshold: 0.06});
 document.querySelectorAll('.rv,.rv-l,.rv-r').forEach(el => obs.observe(el));
 </script>
+<script src="https://mclaughlindigital.co.uk/badge.js" defer></script>
 </body>
 </html>
