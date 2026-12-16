@@ -603,19 +603,19 @@ $('#discard').addEventListener('click', async () => {
   if (html) setFrom(html, sha);
 });
 
-$('#previewBtn').addEventListener('click', () => {
+$('#previewBtn').addEventListener('click', async () => {
   const d = diff();
-  const f = el('form', { method: 'POST', action: '/api/preview', target: 'pvFrame', enctype: 'multipart/form-data', hidden: true },
-    el('input', { type: 'hidden', name: 'token', value: S.token }),
-    el('textarea', { name: 'payload' }));
-  f.querySelector('textarea').value = JSON.stringify({ base: S.base, changes: d.changes, images: d.images });
-  document.body.append(f);
-  $('#pv').hidden = false;
-  document.body.style.overflow = 'hidden';
-  f.submit();
-  f.remove();
+  await busy($('#previewBtn'), async () => {
+    try {
+      const { html } = await call('preview', { base: S.base, changes: d.changes, images: d.images });
+      // Shown in a sealed frame: no scripts, no access to the editor or its login.
+      $('#pvFrame').srcdoc = html;
+      $('#pv').hidden = false;
+      document.body.style.overflow = 'hidden';
+    } catch (e) { toast(e.message, 'err'); }
+  });
 });
-$('#pvClose').addEventListener('click', () => { $('#pv').hidden = true; document.body.style.overflow = ''; $('#pvFrame').src = 'about:blank'; });
+$('#pvClose').addEventListener('click', () => { $('#pv').hidden = true; document.body.style.overflow = ''; $('#pvFrame').removeAttribute('srcdoc'); });
 $$('.seg__b').forEach(b => b.addEventListener('click', () => {
   $$('.seg__b').forEach(x => x.classList.toggle('is-on', x === b));
   $('#pv').classList.toggle('is-desktop', b.dataset.size === 'desktop');

@@ -87,6 +87,7 @@ b{font-weight:800}
 .pill--changed{background:rgba(246,195,68,.14);color:var(--changed)}
 
 /* Show/hide switch */
+.f.switch{flex-direction:row}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem .9rem;background:var(--card);border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .switch__t{font-weight:700;font-size:.92rem}
 .switch__s{color:var(--muted);font-size:.8rem;display:block;font-weight:500}

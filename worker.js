@@ -27,7 +27,7 @@ const MAX_BODY = 20 * 1024 * 1024;
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    if (url.pathname === '/api' || url.pathname === '/api/preview') {
+    if (url.pathname === '/api') {
       try {
         return await api(req, env, url);
       } catch (e) {
@@ -69,22 +69,15 @@ async function api(req, env, url) {
   if (req.method !== 'POST') fail(405, 'Method not allowed');
   if (!env.ADMIN_PASSWORD || !env.GITHUB_PAT) fail(503, 'The editor is not set up yet (missing Cloudflare secrets).');
 
-  // Only accept requests made from this site's own pages.
-  // (Preview opens in a sandboxed frame, which browsers label "null"; it is read-only and still needs a login.)
+  // Only accept requests made from this site's own pages, sent as JSON.
   const origin = req.headers.get('Origin');
-  const previewOk = url.pathname === '/api/preview' && origin === 'null' && req.headers.get('Sec-Fetch-Site') === 'same-origin';
-  if (!previewOk && (!origin || origin !== url.origin)) fail(403, 'Forbidden');
+  if (!origin || origin !== url.origin) fail(403, 'Forbidden');
+  if (!(req.headers.get('Content-Type') || '').startsWith('application/json')) fail(415, 'Bad request');
   if (Number(req.headers.get('Content-Length') || 0) > MAX_BODY) fail(413, 'That upload is too large.');
 
-  // Preview is a normal form post so it can open as a page inside the editor.
-  if (url.pathname === '/api/preview') {
-    const form = await req.formData();
-    await verifyToken(String(form.get('token') || ''), env);
-    const payload = parseJSON(String(form.get('payload') || ''));
-    return preview(env, payload);
-  }
-
-  const body = parseJSON(await req.text());
+  const raw = await req.text();
+  if (raw.length > MAX_BODY) fail(413, 'That upload is too large.');
+  const body = parseJSON(raw);
   const action = body.action;
 
   if (action === 'login') return login(req, env, body);
@@ -96,6 +89,7 @@ async function api(req, env, url) {
     case 'check':   return json({ ok: true });
     case 'load':    return load(env);
     case 'save':    return save(env, body);
+    case 'preview': return preview(env, body);
     case 'history': return history(env);
     case 'restore': return restore(env, body);
     case 'publish': return publishArticle(env, body);
@@ -262,11 +256,15 @@ async function save(env, body) {
 async function preview(env, body) {
   let { html, images } = await prepare(env, body);
   for (const i of images) html = html.split(i.path).join(`data:${i.mime};base64,${i.base64}`);
-  html = html.replace(/<head>/i, '<head><base href="/" target="_blank"><meta name="robots" content="noindex">');
+  // Shown inside a sealed frame in the editor where page scripts don't run, so reveal
+  // the scroll-in animations and label it clearly as a preview.
+  html = html
+    .replace(/<script\b[\s\S]*?<\/script>/gi, '')
+    .replace(/<iframe\b[\s\S]*?<\/iframe>/gi, '')
+    .replace(/\son[a-z]+="[^"]*"/gi, '')
+    .replace(/<head>/i, '<head><style>.rv{opacity:1!important;transform:none!important}.popup-overlay{display:none!important}a,button{pointer-events:none}</style>');
   html = html.replace(/<body([^>]*)>/i, '<body$1><div style="position:fixed;z-index:9999;left:50%;top:76px;transform:translateX(-50%);white-space:nowrap;background:#f6c344;color:#1a1300;font:800 11px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:7px 12px;border-radius:99px;box-shadow:0 4px 18px rgba(0,0,0,.4);pointer-events:none">Preview · not live yet</div>');
-  return new Response(html, {
-    headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options': 'SAMEORIGIN', ...SECURE_HEADERS },
-  });
+  return json({ html });
 }
 
 async function history(env) {
@@ -302,17 +300,27 @@ function sniff(bytes) {
   return null;
 }
 
+// Checks base64 photo data without decoding all of it: real base64, under 5 MB, and the
+// first bytes really are a JPEG/PNG/WebP header.
+function checkB64Image(data) {
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(data) || data.length % 4) fail(400, 'Bad photo.');
+  if (data.length * 0.75 > 5 * 1024 * 1024) fail(413, 'A photo is too large (max 5 MB).');
+  let head;
+  try { head = fromB64(data.slice(0, 16)); } catch { fail(400, 'Bad photo.'); }
+  const kind = sniff(head);
+  if (!kind) fail(400, 'Photos must be JPEG, PNG or WebP.');
+  return kind;
+}
+
 function checkImages(list) {
   if (list == null) return [];
   if (!Array.isArray(list) || list.length > 12) fail(400, 'Too many photos in one go.');
   return list.map(i => {
     if (!i || typeof i.path !== 'string' || typeof i.data !== 'string' || !UPLOAD_PATH.test(i.path)) fail(400, 'Bad photo.');
-    let bytes;
-    try { bytes = fromB64(i.data); } catch { fail(400, 'Bad photo.'); }
-    if (bytes.length > 5 * 1024 * 1024) fail(413, 'A photo is too large (max 5 MB).');
-    const kind = sniff(bytes);
+    const data = i.data.replace(/\s/g, '');
+    const kind = checkB64Image(data);
     if (!kind || !i.path.endsWith('.' + kind[0])) fail(400, 'Photos must be JPEG, PNG or WebP.');
-    return { path: i.path, base64: i.data.replace(/\s/g, ''), mime: kind[1] };
+    return { path: i.path, base64: data, mime: kind[1] };
   });
 }
 
@@ -334,6 +342,8 @@ const plain = (v, max = 300) => esc(clean(v, max).replace(/\s*\n+\s*/g, ' '));
 // Rich text: escaped first, then **bold** and line breaks are the only formatting allowed.
 const escText = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const rich = (v, max = 3000) => escText(clean(v, max)).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+// Empty boxes would publish blank headings or cards, so they are refused with a clear message.
+const need = (v, what) => { if (typeof v !== 'string' || !v.trim()) fail(400, `${what} is empty. Fill it in (or remove it) before publishing.`); return v; };
 const flat = s => s.replace(/\*\*/g, '').replace(/\s*\n+\s*/g, ' ').trim();
 
 function findEl(html, attr, key) {
@@ -380,23 +390,23 @@ function imgSrc(src) {
 
 const LIST_LIMIT = 40;
 const TEMPLATES = {
-  bullet: it => `<li>${rich(it.text, 400)}</li>`,
-  cred: it => `<span class="about-cred">${plain(it.text, 60)}</span>`,
+  bullet: it => `<li>${rich(need(it.text, 'A bullet point'), 400)}</li>`,
+  cred: it => `<span class="about-cred">${plain(need(it.text, 'A badge'), 60)}</span>`,
   stat: it => {
     const before = clean(it.before || '', 20), unit = clean(it.unit || '', 12);
-    return `<div class="stat"><span class="stat__l">${plain(it.label, 40)}</span><span class="stat__v">${before ? `<s>${esc(before)}</s> → ` : ''}${plain(it.after, 20)}${unit ? `<u>${esc(unit)}</u>` : ''}</span></div>`;
+    return `<div class="stat"><span class="stat__l">${plain(need(it.label, 'A result name'), 40)}</span><span class="stat__v">${before ? `<s>${esc(before)}</s> → ` : ''}${plain(need(it.after, 'An "after" number'), 20)}${unit ? `<u>${esc(unit)}</u>` : ''}</span></div>`;
   },
-  faq: (it, ind) => `<details class="faq">\n${ind}  <summary>${plain(it.q, 200)}</summary>\n${ind}  <div class="faq-body">${rich(it.a, 2000)}</div>\n${ind}</details>`,
+  faq: (it, ind) => `<details class="faq">\n${ind}  <summary>${plain(need(it.q, 'A question'), 200)}</summary>\n${ind}  <div class="faq-body">${rich(need(it.a, 'An answer'), 2000)}</div>\n${ind}</details>`,
   testimonial: (it, ind, i) => {
-    const name = clean(it.name, 60, 'name');
+    const name = clean(need(it.name, 'A testimonial name'), 60, 'name');
     const delay = i % 3 ? ` style="transition-delay:${(0.06 * (i % 3)).toFixed(2)}s"` : '';
     let photo = '';
     if (it.photo && it.photo.src) {
       const p = it.photo;
       photo = `\n${ind}  <img width="${int(p.w, 1, 10000)}" height="${int(p.h, 1, 10000)}" src="${esc(imgSrc(p.src))}" alt="${esc(name)}" class="result-card__img" loading="lazy" decoding="async">`;
     }
-    const quote = rich(String(it.quote || '').trim().replace(/^["“”]+|["“”]+$/g, ''), 1500);
-    return `<div class="result-card rv"${delay}>${photo}\n${ind}  <div class="result-card__body">\n${ind}    <p class="result-card__heading">${plain(it.heading, 160)}</p>\n${ind}    <p class="result-card__quote">"${quote}"</p>\n${ind}    <p class="result-card__attr">— ${esc(name.replace(/^[—–-]\s*/, ''))}</p>\n${ind}  </div>\n${ind}</div>`;
+    const quote = rich(need(String(it.quote || ''), 'A testimonial quote').trim().replace(/^["“”]+|["“”]+$/g, ''), 1500);
+    return `<div class="result-card rv"${delay}>${photo}\n${ind}  <div class="result-card__body">\n${ind}    ${it.heading && String(it.heading).trim() ? `<p class="result-card__heading">${plain(it.heading, 160)}</p>\n${ind}    ` : ''}<p class="result-card__quote">"${quote}"</p>\n${ind}    <p class="result-card__attr">— ${esc(name.replace(/^[—–-]\s*/, ''))}</p>\n${ind}  </div>\n${ind}</div>`;
   },
 };
 
@@ -406,6 +416,7 @@ function applyChanges(html, ch) {
 
   // 1. Text (including the Google title and description)
   for (const [key, value] of Object.entries(obj(ch.text))) {
+    need(value, 'A text box');
     const el = findEl(html, 'data-e', key);
     if (el.tag === 'img') fail(400, 'Bad request');
     if (el.tag === 'meta') html = splice(html, el.start, el.openEnd, setAttr(el.open, 'content', plain(value, 320)));
@@ -525,12 +536,9 @@ async function publishArticle(env, body) {
 
 async function uploadArticleImage(env, body) {
   if (typeof body.content !== 'string') fail(400, 'Bad photo.');
-  let bytes;
-  try { bytes = fromB64(body.content); } catch { fail(400, 'Bad photo.'); }
-  if (bytes.length > 5 * 1024 * 1024) fail(413, 'That photo is too large (max 5 MB).');
-  const kind = sniff(bytes);
-  if (!kind) fail(400, 'Photos must be JPEG, PNG or WebP.');
+  const data = body.content.replace(/\s/g, '');
+  const kind = checkB64Image(data);
   const name = `${Date.now().toString(36)}-${b64url(crypto.getRandomValues(new Uint8Array(6))).toLowerCase().replace(/[^a-z0-9]/g, '')}.${kind[0]}`;
-  const d = await ghOk(env, `/contents/images/articles/${name}`, 'PUT', { message: 'Article photo', content: body.content.replace(/\s/g, ''), branch: BRANCH });
+  const d = await ghOk(env, `/contents/images/articles/${name}`, 'PUT', { message: 'Article photo', content: data, branch: BRANCH });
   return json({ url: d.content && d.content.download_url });
 }
