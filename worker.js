@@ -37,7 +37,7 @@ export default {
       }
     }
     const res = await env.ASSETS.fetch(req);
-    // HTML must always be revalidated so phones never show a stale build after a deploy.
+    // Static files normally skip the Worker; Cloudflare already serves them with max-age=0, must-revalidate.
     if ((res.headers.get('content-type') || '').includes('text/html')) {
       const fresh = new Response(res.body, res);
       fresh.headers.set('Cache-Control', 'no-cache');
@@ -67,6 +67,8 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
 
 async function api(req, env, url) {
   if (req.method !== 'POST') fail(405, 'Method not allowed');
+  // The editor only runs on the real domain (the workers.dev address has no login lockout).
+  if (url.hostname.endsWith('.workers.dev')) fail(404, 'Not found');
   if (!env.ADMIN_PASSWORD || !env.GITHUB_PAT) fail(503, 'The editor is not set up yet (missing Cloudflare secrets).');
 
   // Only accept requests made from this site's own pages, sent as JSON.
@@ -75,15 +77,19 @@ async function api(req, env, url) {
   if (!(req.headers.get('Content-Type') || '').startsWith('application/json')) fail(415, 'Bad request');
   if (Number(req.headers.get('Content-Length') || 0) > MAX_BODY) fail(413, 'That upload is too large.');
 
+  // Check the login before reading anything large: without a session only a small login request is accepted.
+  const auth = req.headers.get('Authorization') || '';
+  const hasToken = auth.startsWith('Bearer ');
+  if (hasToken) await verifyToken(auth.slice(7), env);
+  else if (!(Number(req.headers.get('Content-Length')) <= 2048)) fail(401, 'Please log in again.');
+
   const raw = await req.text();
   if (raw.length > MAX_BODY) fail(413, 'That upload is too large.');
   const body = parseJSON(raw);
   const action = body.action;
 
   if (action === 'login') return login(req, env, body);
-
-  const auth = req.headers.get('Authorization') || '';
-  await verifyToken(auth.startsWith('Bearer ') ? auth.slice(7) : '', env);
+  if (!hasToken) fail(401, 'Please log in again.');
 
   switch (action) {
     case 'check':   return json({ ok: true });
@@ -155,17 +161,31 @@ async function setFails(ip, n) {
   await caches.default.put(limiterKey(ip), new Response(String(n), { headers: { 'Cache-Control': `max-age=${LOCK_SECONDS}` } }));
 }
 
+// Instant in-memory counter: updated before any await, so a burst of parallel guesses
+// can't all slip through together. The edge-cache counter above survives restarts.
+const recent = new Map();
+function burstCheck(ip) {
+  const now = Date.now();
+  const r = recent.get(ip);
+  const n = r && r.until > now ? r.n + 1 : 1;
+  recent.set(ip, { n, until: now + LOCK_SECONDS * 1000 });
+  if (recent.size > 5000) recent.clear();
+  return n;
+}
+
 async function login(req, env, body) {
   const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
+  if (burstCheck(ip) > MAX_FAILS + 1) fail(429, 'Too many attempts. Wait 15 minutes and try again.');
   const fails = await getFails(ip);
   if (fails >= MAX_FAILS) fail(429, 'Too many wrong passwords. Wait 15 minutes and try again.');
+  await setFails(ip, fails + 1);   // counted before checking, so a failure is never lost
   const ok = typeof body.password === 'string' && body.password.length <= 200 && await sameSecret(body.password, env.ADMIN_PASSWORD);
   if (!ok) {
-    await setFails(ip, fails + 1);
     await new Promise(r => setTimeout(r, 700));
     fail(401, fails + 1 >= MAX_FAILS ? 'Too many wrong passwords. Wait 15 minutes and try again.' : 'Wrong password. Try again.');
   }
   await setFails(ip, 0);
+  recent.delete(ip);
   return json({ token: await makeToken(env), hours: SESSION_HOURS });
 }
 
@@ -340,8 +360,7 @@ function clean(v, max, label = 'text') {
 }
 const plain = (v, max = 300) => esc(clean(v, max).replace(/\s*\n+\s*/g, ' '));
 // Rich text: escaped first, then **bold** and line breaks are the only formatting allowed.
-const escText = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const rich = (v, max = 3000) => escText(clean(v, max)).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+const rich = (v, max = 3000) => esc(clean(v, max)).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
 // Empty boxes would publish blank headings or cards, so they are refused with a clear message.
 const need = (v, what) => { if (typeof v !== 'string' || !v.trim()) fail(400, `${what} is empty. Fill it in (or remove it) before publishing.`); return v; };
 const flat = s => s.replace(/\*\*/g, '').replace(/\s*\n+\s*/g, ' ').trim();
@@ -486,18 +505,18 @@ function applyChanges(html, ch) {
   if (s.email !== undefined) {
     const v = clean(s.email, 120, 'email');
     if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(v)) fail(400, 'That email address doesn\'t look right.');
-    const old = (/href="mailto:([^"?]+)"/.exec(html) || [])[1];
+    const old = (/<footer>[^]*?href="mailto:([^"?]+)"/.exec(html) || [])[1];
     if (old) html = html.split(old).join(v);
   }
   if (s.instagram !== undefined) {
     const v = clean(s.instagram, 200, 'link');
     if (!/^https:\/\/(www\.)?instagram\.com\/[A-Za-z0-9._]{1,60}\/?$/.test(v)) fail(400, 'The Instagram link should look like https://www.instagram.com/yourname/');
-    const old = (/https:\/\/(?:www\.)?instagram\.com\/[A-Za-z0-9._]+\/?(?=")/.exec(html) || [])[0];
+    const old = (/<footer>[^]*?href="(https:\/\/(?:www\.)?instagram\.com\/[A-Za-z0-9._]+\/?)"/.exec(html) || [])[1];
     if (old) html = html.split(old).join(v);
   }
   if (s.youtube !== undefined) {
     if (typeof s.youtube !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(s.youtube)) fail(400, 'That YouTube link doesn\'t look right.');
-    const old = (/youtube\.com\/embed\/([A-Za-z0-9_-]{11})/.exec(html) || [])[1];
+    const old = (/id="vslFrame" src="https:\/\/www\.youtube\.com\/embed\/([A-Za-z0-9_-]{11})/.exec(html) || [])[1];
     if (old) html = html.split(old).join(s.youtube);
   }
 
