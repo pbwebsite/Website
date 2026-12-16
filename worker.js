@@ -27,6 +27,10 @@ const MAX_BODY = 20 * 1024 * 1024;
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    // Tracked links from the PB Performance app, e.g. /go/instagram: the click is counted, then the visitor
+    // is sent on to the page Paddy chose in the app.
+    const go = url.pathname.match(/^\/go\/([a-z0-9][a-z0-9-]{1,29})\/?$/i);
+    if (go) return Response.redirect(`https://sxrdqmppfddrqhafhuzl.supabase.co/functions/v1/go/${go[1].toLowerCase()}${url.search}`, 302);
     if (url.pathname === '/api') {
       try {
         return await api(req, env, url);
