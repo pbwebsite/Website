@@ -261,7 +261,14 @@ async function choosePhoto(btn, maxSide) {
 // A text field bound to get/set functions. `orig` returns the published value.
 function textField({ label, get, set, orig, multi = true, type = 'text', hint, max, placeholder, validate, onInput }) {
   const id = 'f' + (++uid);
-  const input = multi ? el('textarea', { id, rows: 1, placeholder }) : el('input', { id, type, placeholder, autocomplete: 'off', spellcheck: type === 'text' ? 'true' : 'false' });
+  // Plain one-line text still wraps on small screens (a textarea that refuses new lines), so nothing is hidden off the edge.
+  const oneLine = !multi && type === 'text';
+  const input = multi || oneLine ? el('textarea', { id, rows: 1, placeholder }) : el('input', { id, type, placeholder, autocomplete: 'off', spellcheck: 'false' });
+  if (oneLine) {
+    input.classList.add('one');
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+    input.addEventListener('input', () => { if (/[\r\n]/.test(input.value)) input.value = input.value.replace(/\s*[\r\n]+\s*/g, ' '); }, true);
+  }
   input.value = get();
   const err = el('span', { class: 'f__err', hidden: true });
   const count = max ? el('span', { class: 'f__count' }) : null;
@@ -309,7 +316,7 @@ function photoField({ label, get, set, orig, removable, maxSide, hint }) {
 }
 
 function switchField({ get, set, orig }) {
-  const input = el('input', { type: 'checkbox', role: 'switch' });
+  const input = el('input', { type: 'checkbox', role: 'switch', 'aria-label': 'Show this section on the website' });
   input.checked = !get();
   const sub = el('span', { class: 'switch__s' });
   const wrap = el('label', { class: 'f switch' }, el('span', {}, el('span', { class: 'switch__t', text: 'Show this section on the website' }), sub), input);
@@ -443,7 +450,7 @@ function imageFor(key, n) {
 function card({ sec, name, sub, thumb, icon, open, body }) {
   const d = el('details', { class: 'card', 'data-sec': sec || null, open: open || null });
   d.append(el('summary', { class: 'card__head' },
-    thumb ? el('img', { class: 'card__thumb', src: thumb, alt: '', loading: 'lazy' }) : el('span', { class: 'card__ico', 'aria-hidden': 'true', text: icon || '•' }),
+    thumb ? el('img', { class: 'card__thumb', src: thumb, alt: '', loading: 'lazy', onerror: e => e.target.replaceWith(el('span', { class: 'card__ico', 'aria-hidden': 'true', text: icon || '•' })) }) : el('span', { class: 'card__ico', 'aria-hidden': 'true', text: icon || '•' }),
     el('span', { class: 'card__txt' },
       el('span', { class: 'card__name' }, name, el('span', { class: 'pill pill--hidden', text: 'Hidden', hidden: true }), el('span', { class: 'pill pill--changed', text: 'Edited', hidden: true })),
       sub ? el('span', { class: 'card__sub', text: sub }) : null),
@@ -521,6 +528,8 @@ function build(doc) {
     const body = [switchField({ get: () => S.cur.hidden[key], set: v => { S.cur.hidden[key] = v; }, orig: () => S.orig.hidden[key] })];
     if (key === 'video') {
       const thumb = el('img', { class: 'yt', alt: 'Video thumbnail' });
+      thumb.addEventListener('error', () => { thumb.hidden = true; });
+      thumb.addEventListener('load', () => { thumb.hidden = false; });
       const drawThumb = () => { thumb.src = `https://i.ytimg.com/vi/${S.cur.settings.youtube}/hqdefault.jpg`; };
       drawThumb();
       body.push(textField({
