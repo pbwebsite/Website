@@ -96,13 +96,21 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:cen
 @keyframes spin{to{transform:rotate(360deg)}}
 
 footer{padding:1.6rem 1.5rem;text-align:center;font-size:.7rem;color:var(--dim);border-top:1px solid var(--border)}
+
+/* Top bar matched to the home page */
+nav{padding:.9rem 2rem;background:rgba(8,14,18,.95);backdrop-filter:blur(16px)}
+.nav__logo img{width:40px;height:40px;border-radius:0;object-fit:contain}
+.nav__cta{background:#27bad6;color:#04222b;box-shadow:none;min-height:44px;display:inline-flex;align-items:center}
+.nav__cta:hover{background:#45d1ea;box-shadow:none}
+@media(max-width:600px){nav{padding:.75rem 1rem}.nav__cta{white-space:nowrap;padding:.5rem 1rem}}
+@media(max-width:430px){.logo-text{display:none}}
 </style>
 </head>
 <body>
 
 <nav>
   <a class="nav__logo" href="index.html">
-    <img src="images/logo.jpg" width="46" height="46" alt="PB Performance Coaching">
+    <img src="images/logo-mark-160.png" width="40" height="40" alt="PB Performance Coaching">
     <div class="logo-text">
       <span class="logo-name">PB Performance</span>
       <span class="logo-sub">Coaching</span>
@@ -113,7 +121,7 @@ footer{padding:1.6rem 1.5rem;text-align:center;font-size:.7rem;color:var(--dim);
       <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
       Articles
     </a>
-    <a class="nav__cta" href="pb-one-to-one.html#apply">Apply Now</a>
+    <a class="nav__cta" href="index.html#apply">Apply Now</a>
   </div>
 </nav>
 
@@ -304,7 +312,7 @@ function renderArticle(issue) {
         <p class="apply-cta__eyebrow">1-on-1 Coaching</p>
         <h2 class="apply-cta__title">Want Paddy to Coach You Directly?</h2>
         <p class="apply-cta__body">Apply below and Paddy will get back to you within 24 hours to set up a free call.</p>
-        <a href="pb-one-to-one.html#apply" class="btn-fill">
+        <a href="index.html#apply" class="btn-fill">
           Apply Now — Free Call First
           <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
         </a>

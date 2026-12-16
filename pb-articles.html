@@ -90,23 +90,29 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:cen
 @keyframes spin{to{transform:rotate(360deg)}}
 
 footer{padding:1.6rem 1.5rem;text-align:center;font-size:.7rem;color:var(--dim);border-top:1px solid var(--border)}
+
+/* Top bar matched to the home page */
+nav{padding:.9rem 2rem;background:rgba(8,14,18,.95);backdrop-filter:blur(16px)}
+.nav__logo img{width:40px;height:40px;border-radius:0;object-fit:contain}
+.nav__cta{background:#27bad6;color:#04222b;box-shadow:none;min-height:44px;display:inline-flex;align-items:center}
+.nav__cta:hover{background:#45d1ea;box-shadow:none}
+@media(max-width:600px){nav{padding:.75rem 1rem}}
 </style>
 </head>
 <body>
 
 <nav>
   <a class="nav__logo" href="index.html">
-    <img src="images/logo.jpg" width="46" height="46" alt="PB Performance Coaching">
+    <img src="images/logo-mark-160.png" width="40" height="40" alt="PB Performance Coaching">
     <div class="logo-text">
       <span class="logo-name">PB Performance</span>
       <span class="logo-sub">Coaching</span>
     </div>
   </a>
   <div class="nav__links">
-    <a class="nav__link" href="pb-one-to-one.html">1-on-1</a>
-    <a class="nav__link" href="pb-plans.html">Plans</a>
-    <a class="nav__link nav__link--active" href="pb-articles.html">Articles</a>
-    <a class="nav__cta" href="pb-one-to-one.html#apply">Apply Now</a>
+    <a class="nav__link" href="index.html">Home</a>
+    <a class="nav__link nav__link--active" href="pb-articles.html" aria-current="page">Articles</a>
+    <a class="nav__cta" href="index.html#apply">Apply Now</a>
   </div>
 </nav>
 
