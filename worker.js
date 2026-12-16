@@ -12,6 +12,7 @@
  *    data-sec). Every piece of text is HTML-escaped here on the server, links and image paths are
  *    checked against strict patterns, and uploads must really be JPEG, PNG or WebP files.
  *  - Writes are limited to the home page files and images/uploads/ (plus article images/issues).
+ *  - The coaching app can publish/update/remove articles with its own key (APP_PUBLISH_KEY), nothing else.
  *  - A save is refused if the page changed since the editor loaded it, so nothing is overwritten.
  */
 
@@ -73,6 +74,8 @@ async function api(req, env, url) {
   if (req.method !== 'POST') fail(405, 'Method not allowed');
   // The editor only runs on the real domain (the workers.dev address has no login lockout).
   if (url.hostname.endsWith('.workers.dev')) fail(404, 'Not found');
+  // The PB Performance app's server publishes articles with its own key (no browser, so no Origin).
+  if (req.headers.has('X-PB-App-Key')) return appApi(req, env);
   if (!env.ADMIN_PASSWORD || !env.GITHUB_PAT) fail(503, 'The editor is not set up yet (missing Cloudflare secrets).');
 
   // Only accept requests made from this site's own pages, sent as JSON.
@@ -546,6 +549,53 @@ function syncFaqSchema(html, items) {
 }
 
 /* ───────────────────────────── Articles ───────────────────────────── */
+
+/*
+ * App publishing: the coaching app's server (Supabase) sends Paddy's articles here so one tap puts them
+ * on the website too. It needs the APP_PUBLISH_KEY secret, set in both Cloudflare and Supabase, and it
+ * can only publish, update or remove articles and upload article photos. Nothing else on the site.
+ */
+async function appApi(req, env) {
+  if (!env.APP_PUBLISH_KEY || !env.GITHUB_PAT) fail(503, 'Website publishing is not set up yet (missing Cloudflare secrets).');
+  const key = req.headers.get('X-PB-App-Key') || '';
+  if (key.length < 32 || !(await sameSecret(key, env.APP_PUBLISH_KEY))) fail(401, 'Not allowed');
+  if (!(req.headers.get('Content-Type') || '').startsWith('application/json')) fail(415, 'Bad request');
+  const raw = await req.text();
+  if (raw.length > 8 * 1024 * 1024) fail(413, 'That upload is too large.');
+  const body = parseJSON(raw);
+  switch (body.action) {
+    case 'publish':   return body.number == null ? publishArticle(env, body) : updateArticle(env, body);
+    case 'unpublish': return unpublishArticle(env, body);
+    case 'upload':    return uploadArticleImage(env, body);
+    default:          fail(400, 'Unknown action');
+  }
+}
+
+// Only issues that really are articles can be changed this way.
+async function articleIssue(env, number) {
+  if (!Number.isInteger(number) || number < 1) fail(400, 'Bad article number.');
+  const r = await gh(env, `/issues/${number}`);
+  if (r.status === 404) return null;
+  if (!r.ok) fail(502, 'Could not reach GitHub. Please try again in a minute.');
+  if (r.data.pull_request || !(r.data.labels || []).some(l => l.name === 'article')) fail(400, 'That is not an article.');
+  return r.data;
+}
+
+async function updateArticle(env, body) {
+  const title = clean(body.title, 150, 'title');
+  const content = clean(body.content, 60000, 'article');
+  if (!title || !content) fail(400, 'Add a title and some text first.');
+  const issue = await articleIssue(env, body.number);
+  if (!issue) return publishArticle(env, body); // removed on GitHub meanwhile: publish it again
+  await ghOk(env, `/issues/${body.number}`, 'PATCH', { title, body: content, state: 'open' });
+  return json({ number: body.number });
+}
+
+async function unpublishArticle(env, body) {
+  const issue = await articleIssue(env, body.number);
+  if (issue && issue.state === 'open') await ghOk(env, `/issues/${body.number}`, 'PATCH', { state: 'closed' });
+  return json({ ok: true });
+}
 
 async function publishArticle(env, body) {
   const title = clean(body.title, 150, 'title');
