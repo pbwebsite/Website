@@ -75,9 +75,9 @@ b{font-weight:800}
 .card__head::-webkit-details-marker{display:none}
 .card__thumb{width:44px;height:44px;border-radius:9px;object-fit:cover;flex-shrink:0;background:var(--card)}
 .card__ico{width:44px;height:44px;border-radius:9px;flex-shrink:0;background:var(--card);display:grid;place-items:center;color:var(--accent);font:400 1.3rem/1 var(--display)}
-.card__txt{flex:1;min-width:0}
+.card__txt{flex:1;min-width:0;display:block}
 .card__name{font-weight:800;font-size:1rem;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
-.card__sub{color:var(--muted);font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card__sub{display:block;color:var(--muted);font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card__chev{color:var(--dim);transition:transform .2s;flex-shrink:0}
 .card[open] .card__chev{transform:rotate(180deg)}
 .card__body{padding:.2rem 1rem 1.2rem;display:flex;flex-direction:column;gap:1rem}
