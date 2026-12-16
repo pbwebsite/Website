@@ -134,10 +134,14 @@ footer{padding:1.6rem 1.5rem;text-align:center;font-size:.7rem;color:var(--dim);
 <script>
 const REPO = 'pbwebsite/Website';
 
+// Article text comes from GitHub issues, so every value is escaped before it touches the page.
+const escHtml = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const safeUrl = u => /^https:\/\/[^\s"'<>()\\]+$/i.test(u || '') ? u : null;
+
 function extractFirstImage(body) {
   if (!body) return null;
   const m = body.match(/!\[.*?\]\((https?:\/\/[^)]+)\)/);
-  return m ? m[1] : null;
+  return m ? safeUrl(m[1]) : null;
 }
 
 function getExcerpt(body) {
@@ -165,7 +169,8 @@ async function loadArticles() {
       {headers: {'Accept': 'application/vnd.github.v3+json'}}
     );
     if (!res.ok) throw new Error(`${res.status}`);
-    const issues = await res.json();
+    // Only issues Paddy labelled as articles (only repo collaborators can add labels)
+    const issues = (await res.json()).filter(i => !i.pull_request && (i.labels || []).some(l => l.name === 'article'));
 
     if (!issues.length) {
       grid.innerHTML = '<div class="articles-state" style="grid-column:1/-1"><p>No articles yet — check back soon.</p></div>';
@@ -184,12 +189,12 @@ async function loadArticles() {
              </svg>
            </div>`;
       return `
-        <a href="pb-article.html?id=${issue.number}" class="article-card">
+        <a href="pb-article.html?id=${Number(issue.number)}" class="article-card">
           ${imgHtml}
           <div class="article-card__body">
             <div class="article-card__date">${date}</div>
-            <h2 class="article-card__title">${issue.title}</h2>
-            <p class="article-card__excerpt">${excerpt}</p>
+            <h2 class="article-card__title">${escHtml(issue.title)}</h2>
+            <p class="article-card__excerpt">${escHtml(excerpt)}</p>
             <span class="article-card__cta">Read Article
               <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>

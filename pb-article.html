@@ -145,9 +145,11 @@ function parseMarkdown(md) {
   }
 
   function inline(text) {
+    // text is already HTML-escaped; links and images must be plain http(s) URLs
+    const ok = u => /^https?:\/\/[^\s"'<>]+$/i.test(u.replace(/&amp;/g,'&'));
     return text
-      .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" loading="lazy">')
-      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
+      .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (m, alt, u) => ok(u) ? `<img src="${u}" alt="${alt}" loading="lazy">` : '')
+      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, t, u) => ok(u) ? `<a href="${u}" rel="noopener nofollow">${t}</a>` : t)
       .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
       .replace(/\*(.+?)\*/g, '<em>$1</em>')
@@ -171,11 +173,11 @@ function parseMarkdown(md) {
     }
 
     if (inCode) {
-      codeBuf.push(raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'));
+      codeBuf.push(raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'));
       continue;
     }
 
-    const esc = raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const esc = raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
     if (esc.trim() === '') { closeList(); continue; }
     if (/^---+$/.test(raw)) { closeList(); out.push('<hr>'); continue; }
@@ -211,10 +213,12 @@ function parseMarkdown(md) {
   return out.join('\n');
 }
 
+const escHtml = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+
 function extractFirstImage(body) {
   if (!body) return null;
   const m = body.match(/!\[.*?\]\((https?:\/\/[^)]+)\)/);
-  return m ? m[1] : null;
+  return m && /^https:\/\/[^\s"'<>()\\]+$/i.test(m[1]) ? m[1] : null;
 }
 
 function formatDate(iso) {
@@ -223,7 +227,7 @@ function formatDate(iso) {
 
 async function loadArticle() {
   const id = new URLSearchParams(location.search).get('id');
-  if (!id) { location.href = 'pb-articles.html'; return; }
+  if (!id || !/^\d{1,7}$/.test(id)) { location.href = 'pb-articles.html'; return; }
 
   try {
     const res = await fetch(
@@ -232,6 +236,8 @@ async function loadArticle() {
     );
     if (!res.ok) throw new Error(res.status);
     const issue = await res.json();
+    // Anyone can open an issue on a public repo, so only show ones Paddy labelled as articles
+    if (issue.pull_request || !(issue.labels || []).some(l => l.name === 'article')) throw new Error('not an article');
     renderArticle(issue);
   } catch(err) {
     document.getElementById('art-header-slot').innerHTML =
@@ -244,7 +250,7 @@ function renderArticle(issue) {
   const date = formatDate(issue.created_at);
   const html = parseMarkdown(issue.body || '');
 
-  document.title = `${issue.title} | PB Performance Coaching`;
+  document.title = `${String(issue.title)} | PB Performance Coaching`;
 
   if (coverImg) {
     document.getElementById('art-cover-slot').innerHTML =
@@ -262,7 +268,7 @@ function renderArticle(issue) {
           All Articles
         </a>
         <div class="art-date">${date}</div>
-        <h1 class="art-title">${issue.title}</h1>
+        <h1 class="art-title">${escHtml(issue.title)}</h1>
         <div class="art-author">
           <img src="images/paddy-bench.jpg" alt="Paddy Burke" class="art-author__img">
           <div>
