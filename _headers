@@ -5,6 +5,10 @@
   X-Frame-Options: SAMEORIGIN
   Strict-Transport-Security: max-age=31536000
 
+# The app demo: not for search engines.
+/app-demo/*
+  X-Robots-Tag: noindex, nofollow
+
 # The private site editor: locked down hard.
 /admin*
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data: https://i.ytimg.com https://raw.githubusercontent.com; connect-src 'self'; frame-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'

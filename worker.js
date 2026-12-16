@@ -41,7 +41,11 @@ export default {
         return json({ error: 'Something went wrong. Please try again.' }, 500);
       }
     }
-    const res = await env.ASSETS.fetch(req);
+    let res = await env.ASSETS.fetch(req);
+    // The app demo at /app-demo/ is a single-page app: any screen inside it is served by its index page.
+    if (res.status === 404 && req.method === 'GET' && url.pathname.startsWith('/app-demo/') && !/\.[a-z0-9]{2,5}$/i.test(url.pathname)) {
+      res = await env.ASSETS.fetch(new Request(new URL('/app-demo/', url), req));
+    }
     // Static files normally skip the Worker; Cloudflare already serves them with max-age=0, must-revalidate.
     if ((res.headers.get('content-type') || '').includes('text/html')) {
       const fresh = new Response(res.body, res);

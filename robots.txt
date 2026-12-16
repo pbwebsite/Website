@@ -2,6 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /admin.html
 Disallow: /api
+Disallow: /app-demo/
 
 # Draft / source pages — the live page is served at the root URL
 Disallow: /coaching.html
