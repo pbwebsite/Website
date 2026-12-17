@@ -272,10 +272,10 @@ footer a{color:inherit;text-decoration:none;opacity:.7}
   .hero{min-height:100svh;align-items:flex-end}
   .hero__c{padding:9rem 1.5rem 2.8rem}
   .s-vsl{padding:3.5rem 2rem}
-  /* testimonials become a swipe carousel */
-  .results-grid{columns:auto;display:flex;align-items:stretch;gap:.9rem;overflow-x:auto;scroll-snap-type:x mandatory;touch-action:pan-y;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -2rem;padding:0 2rem;scroll-padding:0 2rem}
+  /* testimonials become a fixed carousel: cards only move on a flick, tap or the dots */
+  .results-grid{columns:auto;display:flex;align-items:stretch;gap:.9rem;overflow-x:hidden;touch-action:pan-y;margin:0 -2rem;padding:0 2rem;scroll-padding:0 2rem}
   .results-grid::-webkit-scrollbar{display:none}
-  .result-card{display:flex;flex-direction:column;flex:0 0 84%;scroll-snap-align:start;margin-bottom:0}
+  .result-card{display:flex;flex-direction:column;flex:0 0 84%;margin-bottom:0}
   .result-card__body{flex:1;display:flex;flex-direction:column;justify-content:center}
   .dots{display:flex}
   .step{padding:1.6rem 1.5rem 1.7rem}
@@ -812,8 +812,7 @@ popup.addEventListener('click', e => { if (e.target === e.currentTarget) closePo
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !popup.classList.contains('hidden')) closePopup(); });
 
 /* ── Testimonial carousels (phones only) ─────────────────────────────
-   Horizontal drags are handled here with a firm axis lock so a slightly
-   diagonal swipe never scrolls the page; vertical drags stay native. */
+   The row is not finger-scrollable, so it can never catch a vertical scroll. */
 document.querySelectorAll('.results-grid').forEach(track => {
   const cards = [...track.children];
   if (cards.length < 2) return;
@@ -835,36 +834,17 @@ document.querySelectorAll('.results-grid').forEach(track => {
   track.addEventListener('scroll', update, { passive: true });
   update();
 
-  let sx = 0, sy = 0, sl = 0, axis = null, startIdx = 0;
-  track.addEventListener('touchstart', e => {
-    const t = e.touches[0]; sx = t.clientX; sy = t.clientY; sl = track.scrollLeft; axis = null; startIdx = current();
+  /* The cards never follow the finger, so scrolling down the page can't catch on them.
+     A clear sideways flick, a tap on the next card, or the dots changes card. */
+  let sx = 0, sy = 0;
+  track.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, { passive: true });
+  track.addEventListener('touchend', e => {
+    const t = e.changedTouches && e.changedTouches[0]; if (!t) return;
+    const dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 2) go(current() + (dx < 0 ? 1 : -1));
   }, { passive: true });
-  track.addEventListener('touchmove', e => {
-    const t = e.touches[0]; const dx = t.clientX - sx, dy = t.clientY - sy;
-    if (!axis) {
-      const ax = Math.abs(dx), ay = Math.abs(dy);
-      if (ay > 6 && ay >= ax * 0.6) { axis = 'y'; }
-      else if (ax > 12 && ax > ay * 1.8) { axis = 'x'; }
-      else return;
-      if (axis === 'x') track.style.scrollSnapType = 'none';
-    }
-    if (axis === 'x') { if (e.cancelable) e.preventDefault(); track.scrollLeft = sl - dx; }
-  }, { passive: false });
-  const end = e => {
-    if (axis === 'x') {
-      const dx = (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : sx) - sx;
-      track.style.scrollSnapType = '';
-      go(dx < -40 ? startIdx + 1 : dx > 40 ? startIdx - 1 : current());
-    }
-    axis = null;
-  };
-  let settle;
-  track.addEventListener('scroll', () => {
-    clearTimeout(settle);
-    settle = setTimeout(() => { if (axis !== 'x') { const i = current(); if (Math.abs(posOf(i) - track.scrollLeft) > 2) go(i); } }, 140);
-  }, { passive: true });
-  track.addEventListener('touchend', end);
-  track.addEventListener('touchcancel', end);
+  cards.forEach((c, i) => c.addEventListener('click', () => { if (matchMedia('(max-width: 680px)').matches && i !== current()) go(i); }));
+  addEventListener('resize', () => { track.scrollLeft = posOf(current()); });
 });
 
 /* Sticky apply bar on phones: shows after the hero, hides near the footer */
