@@ -235,6 +235,8 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:cen
 .dots button{position:relative;width:32px;height:44px;border:0;padding:0;background:none;cursor:pointer}
 .dots button::before{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:4px;background:var(--dim);transition:width .25s,margin .25s,background .25s}
 .dots button.on::before{width:22px;margin-left:-11px;background:var(--accent)}
+.dots button.arw{width:44px;font:400 1.7rem/1 system-ui,sans-serif;color:var(--accent)}
+.dots button.arw::before{content:none}
 .dots button:focus-visible{outline:2px solid var(--accent-b);outline-offset:2px}
 
 /* FIT FILTER */
@@ -272,10 +274,10 @@ footer a{color:inherit;text-decoration:none;opacity:.7}
   .hero{min-height:100svh;align-items:flex-end}
   .hero__c{padding:9rem 1.5rem 2.8rem}
   .s-vsl{padding:3.5rem 2rem}
-  /* testimonials become a fixed carousel: cards only move on a flick, tap or the dots */
-  .results-grid{columns:auto;display:flex;align-items:stretch;gap:.9rem;overflow-x:hidden;touch-action:pan-y;margin:0 -2rem;padding:0 2rem;scroll-padding:0 2rem}
-  .results-grid::-webkit-scrollbar{display:none}
-  .result-card{display:flex;flex-direction:column;flex:0 0 84%;margin-bottom:0}
+  /* testimonials: one card at a time, changed with the arrows, the dots or a sideways flick */
+  .results-grid{columns:auto;display:block}
+  .result-card{display:none;flex-direction:column;margin-bottom:0}
+  .result-card.on,.result-card:only-child{display:flex}
   .result-card__body{flex:1;display:flex;flex-direction:column;justify-content:center}
   .dots{display:flex}
   .step{padding:1.6rem 1.5rem 1.7rem}
@@ -291,7 +293,6 @@ footer a{color:inherit;text-decoration:none;opacity:.7}
 @media(max-width:480px){
   .w{padding:4rem 1.5rem}
   .s-vsl{padding:3rem 1.5rem}
-  .results-grid{margin:0 -1.5rem;padding:0 1.5rem;scroll-padding:0 1.5rem}
   nav{padding:.85rem 1.25rem}
 }
 
@@ -816,35 +817,38 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !popup.cla
 document.querySelectorAll('.results-grid').forEach(track => {
   const cards = [...track.children];
   if (cards.length < 2) return;
+  let idx = 0;
   const dots = document.createElement('div');
   dots.className = 'dots';
-  cards.forEach((_, i) => {
+  const arrow = (label, text, step) => {
+    const a = document.createElement('button');
+    a.type = 'button'; a.className = 'arw'; a.textContent = text; a.setAttribute('aria-label', label);
+    a.addEventListener('click', () => go(idx + step));
+    return a;
+  };
+  const marks = cards.map((_, i) => {
     const d = document.createElement('button');
     d.type = 'button';
     d.setAttribute('aria-label', 'Show testimonial ' + (i + 1) + ' of ' + cards.length);
     d.addEventListener('click', () => go(i));
-    dots.appendChild(d);
+    return d;
   });
+  dots.append(arrow('Previous testimonial', '\u2039', -1), ...marks, arrow('Next testimonial', '\u203A', 1));
   track.after(dots);
-  const padL = () => parseFloat(getComputedStyle(track).paddingLeft) || 0;
-  const posOf = i => cards[i].getBoundingClientRect().left - track.getBoundingClientRect().left + track.scrollLeft - padL();
-  const current = () => { let best = 0, bd = Infinity; cards.forEach((_, i) => { const d = Math.abs(posOf(i) - track.scrollLeft); if (d < bd) { bd = d; best = i; } }); return best; };
-  const go = i => { i = Math.max(0, Math.min(cards.length - 1, i)); track.scrollTo({ left: posOf(i), behavior: 'smooth' }); };
-  const update = () => { const i = current(); [...dots.children].forEach((d, j) => d.classList.toggle('on', j === i)); };
-  track.addEventListener('scroll', update, { passive: true });
-  update();
-
-  /* The cards never follow the finger, so scrolling down the page can't catch on them.
-     A clear sideways flick, a tap on the next card, or the dots changes card. */
+  /* On phones only one card is shown at a time. Nothing scrolls sideways, so the page can't catch. */
+  const go = i => {
+    idx = (i + cards.length) % cards.length;
+    cards.forEach((c, j) => c.classList.toggle('on', j === idx));
+    marks.forEach((d, j) => d.classList.toggle('on', j === idx));
+  };
+  go(0);
   let sx = 0, sy = 0;
   track.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, { passive: true });
   track.addEventListener('touchend', e => {
     const t = e.changedTouches && e.changedTouches[0]; if (!t) return;
     const dx = t.clientX - sx, dy = t.clientY - sy;
-    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 2) go(current() + (dx < 0 ? 1 : -1));
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 2) go(idx + (dx < 0 ? 1 : -1));
   }, { passive: true });
-  cards.forEach((c, i) => c.addEventListener('click', () => { if (matchMedia('(max-width: 680px)').matches && i !== current()) go(i); }));
-  addEventListener('resize', () => { track.scrollLeft = posOf(current()); });
 });
 
 /* Sticky apply bar on phones: shows after the hero, hides near the footer */
