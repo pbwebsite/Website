@@ -96,13 +96,21 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:cen
 @keyframes spin{to{transform:rotate(360deg)}}
 
 footer{padding:1.6rem 1.5rem;text-align:center;font-size:.7rem;color:var(--dim);border-top:1px solid var(--border)}
+
+/* Top bar matched to the home page */
+nav{padding:.9rem 2rem;background:rgba(8,14,18,.95);backdrop-filter:blur(16px)}
+.nav__logo img{width:40px;height:40px;border-radius:0;object-fit:contain}
+.nav__cta{background:#27bad6;color:#04222b;box-shadow:none;min-height:44px;display:inline-flex;align-items:center}
+.nav__cta:hover{background:#45d1ea;box-shadow:none}
+@media(max-width:600px){nav{padding:.75rem 1rem}.nav__cta{white-space:nowrap;padding:.5rem 1rem}}
+@media(max-width:430px){.logo-text{display:none}}
 </style>
 </head>
 <body>
 
 <nav>
   <a class="nav__logo" href="index.html">
-    <img src="images/logo.jpg" width="46" height="46" alt="PB Performance Coaching">
+    <img src="images/logo-mark-160.png" width="40" height="40" alt="PB Performance Coaching">
     <div class="logo-text">
       <span class="logo-name">PB Performance</span>
       <span class="logo-sub">Coaching</span>
@@ -113,13 +121,13 @@ footer{padding:1.6rem 1.5rem;text-align:center;font-size:.7rem;color:var(--dim);
       <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
       Articles
     </a>
-    <a class="nav__cta" href="pb-one-to-one.html#apply">Apply Now</a>
+    <a class="nav__cta" href="index.html#apply">Apply Now</a>
   </div>
 </nav>
 
 <div id="art-cover-slot"></div>
 <div id="art-header-slot">
-  <div style="margin-top:4rem" class="art-state">
+  <div style="margin-top:5rem" class="art-state">
     <div class="spinner"></div>
     <p>Loading article…</p>
   </div>
@@ -128,7 +136,7 @@ footer{padding:1.6rem 1.5rem;text-align:center;font-size:.7rem;color:var(--dim);
 <div id="art-bio-slot"></div>
 <div id="art-cta-slot"></div>
 
-<footer>© 2026 PB Performance Coaching &nbsp;·&nbsp; <a href="index.html" style="color:inherit">pbperformancecoaching.com</a></footer>
+<footer>© 2026 PB Performance Coaching &nbsp;·&nbsp; <a href="index.html" style="color:inherit">pbperformancecoaching.com</a><div style="margin-top:.7rem"><mcl-badge><a href="https://mclaughlindigital.co.uk">Built by MCL Digital</a></mcl-badge></div></footer>
 
 <script>
 const REPO = 'pbwebsite/Website';
@@ -145,9 +153,11 @@ function parseMarkdown(md) {
   }
 
   function inline(text) {
+    // text is already HTML-escaped; links and images must be plain http(s) URLs
+    const ok = u => /^https?:\/\/[^\s"'<>]+$/i.test(u.replace(/&amp;/g,'&'));
     return text
-      .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" loading="lazy">')
-      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
+      .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (m, alt, u) => ok(u) ? `<img src="${u}" alt="${alt}" loading="lazy">` : '')
+      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, t, u) => ok(u) ? `<a href="${u}" rel="noopener nofollow">${t}</a>` : t)
       .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
       .replace(/\*(.+?)\*/g, '<em>$1</em>')
@@ -171,11 +181,11 @@ function parseMarkdown(md) {
     }
 
     if (inCode) {
-      codeBuf.push(raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'));
+      codeBuf.push(raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'));
       continue;
     }
 
-    const esc = raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const esc = raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
     if (esc.trim() === '') { closeList(); continue; }
     if (/^---+$/.test(raw)) { closeList(); out.push('<hr>'); continue; }
@@ -211,10 +221,12 @@ function parseMarkdown(md) {
   return out.join('\n');
 }
 
+const escHtml = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+
 function extractFirstImage(body) {
   if (!body) return null;
   const m = body.match(/!\[.*?\]\((https?:\/\/[^)]+)\)/);
-  return m ? m[1] : null;
+  return m && /^https:\/\/[^\s"'<>()\\]+$/i.test(m[1]) ? m[1] : null;
 }
 
 function formatDate(iso) {
@@ -223,7 +235,7 @@ function formatDate(iso) {
 
 async function loadArticle() {
   const id = new URLSearchParams(location.search).get('id');
-  if (!id) { location.href = 'pb-articles.html'; return; }
+  if (!id || !/^\d{1,7}$/.test(id)) { location.href = 'pb-articles.html'; return; }
 
   try {
     const res = await fetch(
@@ -232,6 +244,8 @@ async function loadArticle() {
     );
     if (!res.ok) throw new Error(res.status);
     const issue = await res.json();
+    // Anyone can open an issue on a public repo, so only show ones Paddy labelled as articles
+    if (issue.pull_request || !(issue.labels || []).some(l => l.name === 'article')) throw new Error('not an article');
     renderArticle(issue);
   } catch(err) {
     document.getElementById('art-header-slot').innerHTML =
@@ -244,11 +258,11 @@ function renderArticle(issue) {
   const date = formatDate(issue.created_at);
   const html = parseMarkdown(issue.body || '');
 
-  document.title = `${issue.title} | PB Performance Coaching`;
+  document.title = `${String(issue.title)} | PB Performance Coaching`;
 
   if (coverImg) {
     document.getElementById('art-cover-slot').innerHTML =
-      `<div class="art-cover" style="background-image:url('${coverImg}');margin-top:4rem">
+      `<div class="art-cover" style="background-image:url('${coverImg}');margin-top:5rem">
          <div class="art-cover__g"></div>
        </div>`;
   }
@@ -262,7 +276,7 @@ function renderArticle(issue) {
           All Articles
         </a>
         <div class="art-date">${date}</div>
-        <h1 class="art-title">${issue.title}</h1>
+        <h1 class="art-title">${escHtml(issue.title)}</h1>
         <div class="art-author">
           <img src="images/paddy-bench.jpg" alt="Paddy Burke" class="art-author__img">
           <div>
@@ -298,7 +312,7 @@ function renderArticle(issue) {
         <p class="apply-cta__eyebrow">1-on-1 Coaching</p>
         <h2 class="apply-cta__title">Want Paddy to Coach You Directly?</h2>
         <p class="apply-cta__body">Apply below and Paddy will get back to you within 24 hours to set up a free call.</p>
-        <a href="pb-one-to-one.html#apply" class="btn-fill">
+        <a href="index.html#apply" class="btn-fill">
           Apply Now — Free Call First
           <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
         </a>
@@ -308,5 +322,6 @@ function renderArticle(issue) {
 
 loadArticle();
 </script>
+<script src="https://mclaughlindigital.co.uk/badge.js" defer></script>
 </body>
 </html>
